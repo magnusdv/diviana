@@ -6,3 +6,4 @@
 ^inst/shiny/rsconnect$
 ^cran-comments\.md$
 ^.github$
+^CRAN-SUBMISSION$
