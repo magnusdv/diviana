@@ -72,7 +72,7 @@ ui = bs4Dash::bs4DashPage(
       div(class = "aligned-row", style = "margin-right: 22.5px; gap: 15px;",
         actionBttn("settings", icon("gear"), style = "jelly", color = "success", size = "m") |>
           wrap_tooltip("settings", "bottom"),
-        downloadBttn("downloaddata", NULL, style = "jelly", color = "warning", size = "m")|>
+        actionBttn("downloaddata", icon("download"), style = "jelly", color = "warning", size = "m") |>
           wrap_tooltip("downloaddata", "bottom"),
         selectInput("example", NULL, choices = c("Load example" = "", DATASETS), width = "200px", selectize = TRUE),
         actionBttn("resetall", icon("redo"), style = "jelly", color = "danger", size = "m") |>
@@ -1104,16 +1104,7 @@ server = function(input, output, session) {
   }, ignoreInit = TRUE)
 
 
-  output$downloaddata = downloadHandler(
-    filename = function() "dviData.rds",
-    content = function(file) { .debug("download data")
-      dvi = req(currentDviData())
-      if(!database$ready())
-        showNotification("No frequency database selected; saved data contain temporary equal frequencies",
-                         type = "warning", duration = 10)
-      saveRDS(dvi, file)
-    }
-  )
+  registerDataDownload(input, output, currentDviData, database$ready, .debug)
 
 
   # Help pages --------------------------------------------------------------

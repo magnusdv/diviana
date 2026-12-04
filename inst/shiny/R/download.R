@@ -1,3 +1,55 @@
+# Download the current DVI dataset
+registerDataDownload = function(input, output, dvi, databaseReady, .debug) {
+  observeEvent(input$downloaddata, {
+    x = req(dvi())
+    simple = firstMissingDVI(x)
+    showModal(modalDialog(
+      title = "Download DVI dataset",
+      radioButtons("downloadFormat", NULL,
+                   choices = c("R / dviData (.rds)" = "rds", "Familias DVI (.fam)" = "fam")),
+      if(!databaseReady())
+        div(class = "alert alert-warning py-1 px-2 mt-2",
+            "No frequency database selected. Data will be saved with equal allele frequencies."),
+      conditionalPanel("input.downloadFormat == 'fam'",
+        if(length(simple$missing) < length(x$missing))
+          div(class = "alert alert-warning py-1 px-2 mt-2",
+              "Familias does not support families with multiple missing persons. Only one missing from each family will be used."),
+        if(length(simple$am) < length(x$am))
+          div(class = "alert alert-warning py-1 px-2 mt-2",
+              "Families without missing persons will be omitted.")
+      ),
+      footer = tagList(modalButton("Cancel"),
+                       downloadButton("downloadDvi", "Download", class = "btn-success")),
+      size = "m"
+    ))
+  })
+
+  output$downloadDvi = downloadHandler(
+    filename = function() paste0("dviData.", input$downloadFormat %||% "rds"),
+    content = function(file) { .debug("download data")
+      x = req(dvi())
+      tryCatch({
+        if(endsWith(file, ".fam"))
+          dvir::writeFamDVI(firstMissingDVI(x), famfile = file, verbose = FALSE)
+        else
+          saveRDS(x, file)
+        removeModal()
+      }, error = function(e) {
+        unlink(file)
+        errModal(e)
+      })
+    }
+  )
+}
+
+
+# Temporary export utility until writeFamDVI supports complex = "first"
+firstMissingDVI = function(x) {
+  fams = getFamily(x, x$missing)
+  x$missing = x$missing[!duplicated(fams)]
+  x$am = x$am[names(x$am) %in% fams]
+  x
+}
 
 downloadTables = function(results, filename, log = NULL) {
 
