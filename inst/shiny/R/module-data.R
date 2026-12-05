@@ -300,23 +300,11 @@ dataServer = function(id, assignedRefs = reactiveVal(),
 
     observeEvent(input$exportButton, {
       req(mainTable$main)
-      showModal(modalDialog(
-        title = paste("Export", id, "data"),
-        textInput(ns("exportName"), "File name:", value = paste0(id, "-data")),
-        radioButtons(ns("exportFormat"), "Format:", inline = TRUE,
-                     choices = c("Tab-separated text (.txt)" = "txt", "Excel (.xlsx)" = "xlsx")),
-        footer = tagList(modalButton("Cancel"),
-                         downloadButton(ns("exportDownload"), "Download", class = "btn-success"))
-      ))
+      showModal(exportModal(paste("Export", id, "data"), paste0(id, "-data"), ns))
     })
 
     output$exportDownload = downloadHandler(
-      filename = function() {
-        name = trimws(input$exportName %||% "")
-        if(!nzchar(name)) name = paste0(id, "-data")
-        name = sub("\\.(txt|xlsx)$", "", name, ignore.case = TRUE)
-        paste0(basename(name), ".", input$exportFormat %||% "txt")
-      },
+      filename = function() exportFilename(input$exportName, input$exportFormat, paste0(id, "-data")),
       content = function(file) {
         dat = req(mainTable$main)
         if(id == "AM") dat = displayFamily(dat, assignedRefs())

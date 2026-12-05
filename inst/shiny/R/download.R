@@ -51,6 +51,53 @@ firstMissingDVI = function(x) {
   x
 }
 
+# Shared export modal for AM, PM, pedigrees and frequencies
+exportModal = function(title, name, ns, ext = "txt", warning = NULL) {
+  modalDialog(
+    title = title,
+    textInput(ns("exportName"), "File name:", value = name),
+    radioButtons(ns("exportFormat"), "Format:", inline = TRUE,
+                 choices = setNames(c(ext, "xlsx"), c(sprintf("Tab-separated text (.%s)", ext), "Excel (.xlsx)"))),
+    warning,
+    footer = tagList(modalButton("Cancel"),
+                     downloadButton(ns("exportDownload"), "Download", class = "btn-success"))
+  )
+}
+
+exportFilename = function(name, format, default, ext = "txt") {
+  name = trimws(name %||% "")
+  if(!nzchar(name)) name = default
+  name = sub(sprintf("\\.(%s|xlsx)$", ext), "", name, ignore.case = TRUE)
+  paste0(basename(name), ".", format %||% ext)
+}
+
+registerPedExport = function(input, output, pedigrees) {
+  ns = NS("pedExport")
+  observeEvent(input$exportPedButton, {
+    req(length(pedigrees()) > 0L)
+    showModal(exportModal("Export pedigrees", "pedigrees", ns, ext = "ped"))
+  })
+
+  output[[ns("exportDownload")]] = downloadHandler(
+    filename = function() exportFilename(input[[ns("exportName")]], input[[ns("exportFormat")]], "pedigrees", "ped"),
+    content = function(file) {
+      peds = lapply(req(pedigrees()), `[[`, "ped")
+      tryCatch({
+        dat = cbind(famid = rep(names(peds), pedsize(peds)),
+                    as.data.frame.pedList(peds, markers = NULL))
+        if(endsWith(file, ".xlsx"))
+          openxlsx::write.xlsx(dat, file, sheetName = "Pedigrees", rowNames = FALSE)
+        else
+          utils::write.table(dat, file, sep = "\t", quote = FALSE, row.names = FALSE)
+        removeModal()
+      }, error = function(e) {
+        unlink(file)
+        errModal(e)
+      })
+    }
+  )
+}
+
 downloadTables = function(results, filename, log = NULL) {
 
   results$AM$LR  = safeFormat(results$AM$LR)

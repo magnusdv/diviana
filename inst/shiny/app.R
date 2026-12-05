@@ -122,7 +122,8 @@ ui = bs4Dash::bs4DashPage(
               div(class = "btn-group",
                 actionButton("newped", label = tagList(icon("plus"), "New")) |> wrap_tooltip("newped"),
                 actionButton("editped", label = tagList(icon("edit"), "Edit")) |> wrap_tooltip("editped"),
-                actionButton("delped", label = tagList(icon("trash-can"), "Delete") ) |> wrap_tooltip("delped")
+                actionButton("delped", label = tagList(icon("trash-can"), "Delete") ) |> wrap_tooltip("delped"),
+                actionButton("exportPedButton", label = tagList(icon("file-export"), "Export"))
               ),
               actionBttn("plotdviButton", "Overview", style = "jelly", size = "s", color = "success") |>
                 wrap_tooltip("dviplot")
@@ -1105,6 +1106,7 @@ server = function(input, output, session) {
 
 
   registerDataDownload(input, output, currentDviData, database$ready, .debug)
+  registerPedExport(input, output, pedigrees)
 
 
   # Help pages --------------------------------------------------------------

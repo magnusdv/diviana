@@ -23,7 +23,8 @@ databaseUI = function() {
           actionButton("chartButton",
             label = tagList(myIcon("simple-chart", align = "-0.1em"), " Frequencies")),
           actionButton("mutMatrixButton",
-            label = tagList(myIcon("bolt", align = "-0.1em"), "Mutation matrix")))
+            label = tagList(myIcon("bolt", align = "-0.1em"), "Mutation matrix")),
+          actionButton("exportDbButton", label = tagList(icon("file-export"), "Export")))
       )
     )
   )
@@ -305,6 +306,37 @@ registerDatabase = function(input, output, session, am, pm, settings, loading) {
       gt::gt_output("mutmatrix")
     ))
   })
+
+  # Export the extended frequency database
+  ns = NS("dbExport")
+  observeEvent(input$exportDbButton, {
+    req(length(DBext()) > 0L)
+    warning = if(!ready())
+      div(class = "alert alert-warning py-1 px-2 mt-2",
+          "No frequency database selected. Data will be saved with equal allele frequencies.")
+    showModal(exportModal("Export allele frequencies", "allele-frequencies", ns, warning = warning))
+  })
+
+  output[[ns("exportDownload")]] = downloadHandler(
+    filename = function() exportFilename(input[[ns("exportName")]], input[[ns("exportFormat")]], "allele-frequencies"),
+    content = function(file) {
+      db = req(DBext())
+      tryCatch({
+        if(endsWith(file, ".xlsx")) {
+          dat = list2DF(list(Marker = rep(names(db), lengths(db)),
+                             Allele = unlist(lapply(db, names), use.names = FALSE),
+                             Frequency = unlist(db, use.names = FALSE)))
+          openxlsx::write.xlsx(dat, file, sheetName = "Frequencies", rowNames = FALSE)
+        }
+        else
+          writeFreqDatabase(db, filename = file)
+        removeModal()
+      }, error = function(e) {
+        unlink(file)
+        errModal(e)
+      })
+    }
+  )
 
   list(locusAttrs = locusAttrs, markers = reactive(names(selectedDB())),
        nAdded = reactive(sum(lengths(attr(DBext(), "added")))),
