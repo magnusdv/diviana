@@ -315,7 +315,7 @@ server = function(input, output, session) {
   appData = reactiveVal(NULL)
   loading = reactiveVal(FALSE)
 
-  database = registerDatabase(input, output, session, am = alleleMatAM, pm = alleleMatPM,
+  database = setupDatabase(input, output, session, am = alleleMatAM, pm = alleleMatPM,
                               settings = settings, loading = loading)
 
   loadDvi = function(dvi, source = "Example", dat = normalizeLoadedDvi(dvi)) { .debug("loadDvi")
@@ -339,7 +339,7 @@ server = function(input, output, session) {
   }
 
   # Complete DVI loading
-  registerDviLoad(input, output, session, loadDvi, currentModal,
+  setupDviLoad(input, output, session, loadDvi, currentModal,
     hasData = reactive(
       !is.null(appData()) || length(pedigrees()) > 0L ||
       NROW(dataServerAM$main()) > 0L || NROW(dataServerPM$main()) > 0L ||
@@ -1105,8 +1105,8 @@ server = function(input, output, session) {
   }, ignoreInit = TRUE)
 
 
-  registerDataDownload(input, output, currentDviData, database$ready, .debug)
-  registerPedExport(input, output, pedigrees)
+  setupDataDownload(input, output, currentDviData, database$ready, .debug)
+  setupPedExport(input, output, pedigrees)
 
 
   # Help pages --------------------------------------------------------------

@@ -1,5 +1,5 @@
 # Download the current DVI dataset
-registerDataDownload = function(input, output, dvi, databaseReady, .debug) {
+setupDataDownload = function(input, output, dvi, databaseReady, .debug) {
   observeEvent(input$downloaddata, {
     x = req(dvi())
     simple = firstMissingDVI(x)
@@ -71,7 +71,7 @@ exportFilename = function(name, format, default, ext = "txt") {
   paste0(basename(name), ".", format %||% ext)
 }
 
-registerPedExport = function(input, output, pedigrees) {
+setupPedExport = function(input, output, pedigrees) {
   ns = NS("pedExport")
   observeEvent(input$exportPedButton, {
     req(length(pedigrees()) > 0L)

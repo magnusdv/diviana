@@ -1,5 +1,5 @@
 # Register alias controls within the existing data module
-registerAliases = function(id, input, output, session, mainTable, setData,
+setupAliases = function(id, input, output, session, mainTable, setData,
                            assignedRefs, missingIDs, idEdits, .debug2) {
   ns = session$ns
 

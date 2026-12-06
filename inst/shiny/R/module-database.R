@@ -30,7 +30,7 @@ databaseUI = function() {
   )
 }
 
-registerDatabase = function(input, output, session, am, pm, settings, loading) {
+setupDatabase = function(input, output, session, am, pm, settings, loading) {
   original = reactiveVal(NULL)
   dbChoice = reactiveVal("")
   mutChoice = reactiveVal("none")

@@ -100,7 +100,7 @@ dataServer = function(id, assignedRefs = reactiveVal(),
     }
 
     # Register module for text import
-    import = registerImport(id, input, output, session, mainTable, setData, sources,
+    import = setupImport(id, input, output, session, mainTable, setData, sources,
                             existingFams, existingIDs, missingIDs, muted,
                             identifications, currentModal, .debug2)
 
@@ -293,7 +293,7 @@ dataServer = function(id, assignedRefs = reactiveVal(),
 
     # Aliases -----------------------------------------------------------------
 
-    registerAliases(id, input, output, session, mainTable, setData,
+    setupAliases(id, input, output, session, mainTable, setData,
                     assignedRefs, missingIDs, idEdits, .debug2)
 
     # Export ------------------------------------------------------------------

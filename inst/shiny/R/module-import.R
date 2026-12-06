@@ -1,6 +1,6 @@
 
 # Register text import controls within the existing data module
-registerImport = function(id, input, output, session, mainTable, setData, sources,
+setupImport = function(id, input, output, session, mainTable, setData, sources,
                            existingFams, existingIDs, missingIDs, muted,
                            identifications, currentModal, .debug2) {
   ns = session$ns
@@ -493,7 +493,7 @@ readRdvi = function(fil, name = basename(fil)) {
 }
 
 # Register complete-DVI loading in the main server
-registerDviLoad = function(input, output, session, loadDvi, currentModal, hasData) {
+setupDviLoad = function(input, output, session, loadDvi, currentModal, hasData) {
 
   loadedDvi = reactiveVal(NULL)
   pendingDvi = reactiveVal(NULL)
