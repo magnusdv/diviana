@@ -37,9 +37,6 @@ addResourcePath("icons", "www/static_icons")
 # * Triangle AM: Select family
 # * Warning in asNum(als) : NAs introduced by coercion
 #
-# ANALYSIS
-# Use extendedtask/mirai to make async solve() with progress bar
-#
 #---------------------------------------------
 
 
@@ -154,9 +151,7 @@ ui = bs4Dash::bs4DashPage(
 
       # Buttons: Solve! --------------------------------------------
       column(width = 2, class = "col-xl-1",
-             actionBttn("solve", label = "SOLVE", icon = icon("calculator"),
-                        color = "primary", block = TRUE, style = "material-flat") |>
-               wrap_tooltip("solve"),
+             uiOutput("solveButton"),
              hr(),
              h4("Settings"),
              numericInput("LRthresh", "LR threshold", value = 10000,min = 1) |>
@@ -180,8 +175,9 @@ ui = bs4Dash::bs4DashPage(
 
       # Report table: AM and PM tabs --------------------------------------------
       column(5, class = "col-xl-6",
+         uiOutput("solveProgress"),
          bs4TabCard(title = div("Results", style = "padding-right:10px;"),
-                    label = div(class = "aligned-row", style = "margin-top:5px;gap:10px",
+                    label = div(class = "aligned-row", style = "margin-top:2px;gap:10px",
                                 checkboxInput("resultAliases", "Aliases", FALSE, width = "auto") |>
                                   wrap_tooltip("usealias"),
                                 checkboxInput("compactTabs", "Compact", FALSE, width = "auto") |>
@@ -869,50 +865,10 @@ server = function(input, output, session) {
 
   # Tab: Analysis ---------------------------------------------------------------
 
-  solutionTable = reactiveValues(AM = NULL, PM = NULL, LR = NULL, EX = NULL, JT = NULL)
-  logMessage = reactiveVal("")
-
-  observeEvent(input$solve, { .debug("solve")
-    if(!database$check()) return()
-    dvi = currentDviData()
-    req(length(dvi$am) > 0, (length(dvi$pm) > 0 && length(dvi$missing) > 0) ||
-          NROW(dvi$identifications) > 0)
-    res = NULL
-    tryCatch({
-      res = captureOutput(dviSolve, dvi, threshold = input$LRthresh,
-                          maxIncomp = input$maxIncomp,
-                          strict = input$strictUndisputed,
-                          limit = input$pairLRmin,
-                          maxAssign = settings$maxAssign,
-                          computeLR0 = settings$computeLR0,
-                          ignoreSex = input$ignoresex,
-                          joint = !isTRUE(input$skipJoint),
-                          verbose = TRUE, debug = DEVMODE,
-                          detailedOutput = TRUE)
-      },
-      error = function(e) {
-        msg = conditionMessage(e)
-        if(grepl("Impossible initial data: AM component ([0-9]+)", msg)) {
-          family = sub(".*AM component ([0-9]+).*", "\\1", msg)
-          msg = paste0(sprintf("The reference data for family %s has likelihood 0!<br>", family),
-                  "A mutation model must be applied in order to proceed.")
-        }
-        errModal(msg, html = TRUE)
-    })
-
-    req(res)
-    # Preserve the recorded family and sample order
-    # TODO: Make sorting optional in dvir::formatSummary
-    am = res$result$AM
-    pm = res$result$PM
-
-    solutionTable$AM = am[order(match(am$Family, names(pedigrees()))), , drop = FALSE]
-    solutionTable$PM = pm[order(match(pm$Sample, dataServerPM$main()$Sample)), , drop = FALSE]
-    solutionTable$LR = res$result$LRmatrix
-    solutionTable$EX = res$result$exclusionMatrix
-    solutionTable$JT = res$result$jointTables
-    logMessage(res$log)
-  })
+  solve = setupSolve(input, output, session, currentDviData, settings, database$check,
+                     pedigrees, dataServerPM$main, debug = DEVMODE)
+  solutionTable = solve$tables
+  logMessage = solve$log
 
   output$amcentric = gt::render_gt({  .debug("render result AM")
     formatResultTable(req(solutionTable$AM), title = "AM-centered result table",
@@ -994,17 +950,13 @@ server = function(input, output, session) {
     ")), tabset)
   })
 
-  output$solvelog = renderText({ .debug("render result log")
-    logMessage()[-1] |> paste0(collapse = "\n")
-  })
-
   # Pagination in solution plot
   pages = reactive(pedPages(lapply(pedigrees(), `[[`, "ped")))
   curSols = cardCounter("solutioncard", reactive(length(pages())))
 
   output$solutionplot = renderPlot({ .debug("plot solution")
     dvi = currentDviData()
-    req(length(dvi$am) > 0, length(dvi$pm) > 0, length(dvi$missing) > 0)
+    req(solutionTable$AM, length(dvi$am) > 0, length(dvi$pm) > 0, length(dvi$missing) > 0)
     pednrs = pages()[[curSols()]]
 
     labfun = getLabfun(dvi, settings$hideUnimportantLabs, settings$useAliases, aliasAM())
@@ -1025,7 +977,7 @@ server = function(input, output, session) {
         tables$LR = tables$LR |> completeMatrix(names(dvi$pm), dvi$missing)
         tables$EX = tables$EX |> completeMatrix(names(dvi$pm), dvi$missing)
       }
-      downloadTables(tables, file, log = logMessage()[-1])
+      downloadTables(tables, file, log = logMessage())
     },
     contentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
   )
@@ -1117,10 +1069,8 @@ server = function(input, output, session) {
       once = TRUE)
   })
 
-  observeEvent(list(currentDviData(), input$resetall), { .debug("reset results")
+  observeEvent(list(currentDviData(), input$resetall), { .debug("reset relatedness results")
     kappa$am = kappa$pm = kappa$ampm = NULL
-    solutionTable$AM = solutionTable$PM = solutionTable$LR = solutionTable$EX = solutionTable$JT = NULL
-    logMessage(NULL)
   }, ignoreInit = TRUE)
 
 

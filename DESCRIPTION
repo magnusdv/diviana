@@ -22,6 +22,7 @@ Depends:
     R (>= 4.2)
 Imports: 
     bs4Dash,
+    callr,
     DT,
     dvir (>= 3.5.1),
     forrel (>= 1.10.0),

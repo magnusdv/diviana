@@ -103,7 +103,17 @@
 
 /* Analysis tab -----------------------------------*/
 
-#solve {height:67px;}
+#solve, #abortSolve, .dvi-progress {height:67px;}
+#abortSolve {background-color:#c0392b; border-color:#c0392b;}
+.dvi-progress {padding-top:4px; padding-bottom:4px; justify-content:center; line-height:1.2;}
+.dvi-spinner {
+  width: 28px; height: 28px; flex-shrink: 0;
+  border: 3px solid #ddd; border-top-color: #777; border-radius: 50%;
+  animation: dvi-spin 3s linear infinite;
+}
+@keyframes dvi-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .dvi-spinner { animation: none; } }
+#solveElapsed {font-variant-numeric: tabular-nums;}
 #downloadTables_bttn {font-size:large; padding:6px}
 
 .checkbox label > span { font-weight: normal;}
@@ -125,3 +135,5 @@
 }
 
 #resultAliases:disabled + span { opacity: 0.5; }
+
+.card-header:has(#solutioncard-counter) { padding-block: 0.68rem; }

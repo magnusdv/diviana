@@ -5,6 +5,7 @@
 #' @import norSTR
 #' @importFrom DT datatable
 #' @importFrom bs4Dash bs4DashPage
+#' @importFrom callr r_bg
 #' @importFrom dvir dviSolve
 #' @importFrom forrel LRpowerPlot
 #' @importFrom ggplot2 ggplot
