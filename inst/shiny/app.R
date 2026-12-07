@@ -324,7 +324,7 @@ server = function(input, output, session) {
   database = setupDatabase(input, output, session, am = alleleMatAM, pm = alleleMatPM,
                               settings = settings, loading = loading)
 
-  loadDvi = function(dvi, source = "Example", dat = normalizeLoadedDvi(dvi)) { .debug("loadDvi")
+  loadDvi = function(dvi, source, dat = normalizeLoadedDvi(dvi), builtin = FALSE) { .debug("loadDvi")
     loading(TRUE)
     session$onFlushed(function() loading(FALSE), once = TRUE)
     pedIssues(pedIssueReasons(attr(dvi, "inspectAM")))
@@ -334,10 +334,11 @@ server = function(input, output, session) {
     pedigrees(dat$peds)
     dataServerAM$load(dat$am)
     dataServerPM$load(dat$pm)
-    dataServerAM$sourceValues$all = if(!is.null(dat$am)) source
-    dataServerPM$sourceValues$all = if(!is.null(dat$pm)) source
+    src = if(builtin) paste0(source, " (built-in dataset)") else source
+    dataServerAM$sourceValues$all = if(!is.null(dat$am)) src
+    dataServerPM$sourceValues$all = if(!is.null(dat$pm)) src
 
-    database$load(dat, if(source == "Example") input$example else source)
+    database$load(dat, src)
 
     large = NROW(dat$am) > 0L && NROW(dat$pm) > 0L && NROW(dat$am) + NROW(dat$pm) > 22L
     session$onFlushed(function()
@@ -354,7 +355,7 @@ server = function(input, output, session) {
   # Example loading
   observeEvent(input$example, {
     req(input$example)
-    loadDvi(get(input$example))
+    loadDvi(get(input$example), source = input$example, builtin = TRUE)
   }, ignoreInit = TRUE)
 
   # Derived DVI objects ----------------------------------------------------
@@ -483,7 +484,7 @@ server = function(input, output, session) {
 
   observeEvent(c(dataServerAM$sources(), dataServerPM$sources()), { .debug("source changed")
     src = c(dataServerAM$sources(), dataServerPM$sources())
-    if(!all(src == "Example"))
+    if(!all(src == paste0(input$example, " (built-in dataset)")))
       isolate(updateSelectInput(session, "example", selected = ""))
   })
 

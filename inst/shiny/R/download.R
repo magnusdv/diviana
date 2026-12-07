@@ -52,15 +52,17 @@ firstMissingDVI = function(x) {
 }
 
 # Shared export modal for AM, PM, pedigrees and frequencies
-exportModal = function(title, name, ns, ext = "txt", warning = NULL) {
+exportModal = function(title, name, ns, ext = "txt", warning = NULL, size = "m") {
   modalDialog(
     title = title,
-    textInput(ns("exportName"), "File name:", value = name),
-    radioButtons(ns("exportFormat"), "Format:", inline = TRUE,
-                 choices = setNames(c(ext, "xlsx"), c(sprintf("Tab-separated text (.%s)", ext), "Excel (.xlsx)"))),
+    div(class = "pb-2",
+        textInput(ns("exportName"), "File name", value = name, width = "100%")),
+    radioButtons(ns("exportFormat"), "Format", inline = TRUE,
+                 choices = setNames(c(ext, "xlsx"), c(sprintf("Plain text (.%s)", ext), "Excel (.xlsx)"))),
     warning,
     footer = tagList(modalButton("Cancel"),
-                     downloadButton(ns("exportDownload"), "Download", class = "btn-success"))
+                     downloadButton(ns("exportDownload"), "Download", class = "btn-success")),
+    size = size
   )
 }
 

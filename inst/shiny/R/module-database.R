@@ -362,7 +362,7 @@ freqRadios = function(id) {
       fileInput("customDB", "Custom"),
       tags$input(type = "radio", name = id, value = "original"),
       div(tags$label("Original", style = "margin-right:0.5em;"),
-          textOutput("database_famname", inline = TRUE), style = "white-space:nowrap;")
+          tags$em(textOutput("database_famname", inline = TRUE)))
     )
   )
 }
