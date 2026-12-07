@@ -291,6 +291,12 @@ server = function(input, output, session) {
   aliasAM = reactive({g = dataServerAM$main(); .setnames(g$Alias, rownames(g))})
   aliasPM = reactive({g = dataServerPM$main(); .setnames(g$Alias, rownames(g))})
 
+  # Disable "Alias" checkbox in results if PM has no aliases
+  observe({
+    pm = aliasPM()
+    shinyjs::toggleState("resultAliases", condition = any(pm != names(pm)))
+  })
+
   alleleMatAM = reactive(splitGenotypes(genoAM(), colNames = TRUE))
   alleleMatPM = reactive(splitGenotypes(genoPM(), colNames = TRUE))
 
