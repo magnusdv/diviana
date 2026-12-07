@@ -628,6 +628,18 @@ server = function(input, output, session) {
       return()
     }
 
+    showModal(confirmModal(
+      tagList(p("Delete this pedigree?"),
+              "Its AM samples will become unassigned. No samples will be deleted."),
+      "delpedBack", "delpedConfirm", confirmLabel = "Yes, delete"))
+  })
+
+  observeEvent(input$delpedBack, removeModal())
+
+  observeEvent(input$delpedConfirm, {
+    removeModal()
+    curped = curPed()
+    req(curped > 0)
     peds = pedigrees()
     pedIssues(pedIssues()[names(pedIssues()) != names(peds)[curped]])
     peds[[curped]] = NULL
