@@ -55,7 +55,8 @@ ui = bs4Dash::bs4DashPage(
   bs4DashNavbar(
     status = "info",
     title = div(class = "aligned-row",
-      img(src = "diviana-moth-logo.png", style = "height: 80px; padding:5px 10px"),
+      img(id = "diviana-logo", src = "diviana-moth-logo.png",
+          style = "height: 80px; padding:5px 10px"),
       h2("DIVIANA", style = "font-family: 'Montserrat', sans-serif; margin: 0")
     ),
     navbarMenu(
@@ -85,7 +86,7 @@ ui = bs4Dash::bs4DashPage(
   # Main panel
   bs4DashBody(
     includeCSS("www/custom.css"),
-    tags$head(tags$script(src = "scripts.js")),
+    tags$head(tags$script(src = "scripts.js"), tags$script(src = "moth.js")),
 
     useShinyjs(),
     useBusyIndicators(spinners = FALSE, pulse = TRUE, fade = FALSE),

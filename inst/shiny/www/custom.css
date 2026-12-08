@@ -137,3 +137,5 @@
 #resultAliases:disabled + span { opacity: 0.5; }
 
 .card-header:has(#solutioncard-counter) { padding-block: 0.68rem; }
+
+html.shiny-busy::after { animation-delay: 500ms; }
