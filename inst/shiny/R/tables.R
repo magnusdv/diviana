@@ -127,6 +127,8 @@ formatMatrix = function(m) {
   m |>
     as.data.frame() |>
     gt(rownames_to_stub = TRUE) |>
+    fmt(where(is.numeric), fns = \(x)
+        ifelse(x != 0 & abs(x) < 0.001, sprintf("%.3e", x), sprintf("%.4g", x))) |>
     sub_missing(missing_text = "-") |>
     tab_style(
       style = cell_text(weight = "bold", size = "90%", whitespace = wraptxt),
@@ -219,7 +221,6 @@ formatLRmatrix = function(m, title = NULL, LRthresh = 1e4, usealias = FALSE,
       style = cell_text(color = "gray60"),
       locations = list(cells_column_labels(naCols), cells_stub(naRows))
     ) |>
-    fmt_auto(-any_of(naCols)) |>
     tab_options(
       column_labels.background.color = "#E6E6FA",
       stub.background.color = "#FFE5B4"
@@ -235,6 +236,10 @@ formatLRmatrix = function(m, title = NULL, LRthresh = 1e4, usealias = FALSE,
       tab_style(
         style = cell_fill(color = "#E8FBD7"),
         locations = cells_body(rows = m[,cl] < LRthresh & m[,cl] >= LRthresh/10, columns = cl)
+      ) |>
+      tab_style(
+        style = cell_fill(color = "#FBE3E3"),
+        locations = cells_body(rows = m[,cl] < 1, columns = cl)
       ) |>
       tab_style(
         style = cell_text(color = "gray"),

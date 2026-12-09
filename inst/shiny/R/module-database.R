@@ -294,8 +294,8 @@ setupDatabase = function(input, output, session, am, pm, settings, loading) {
     i = req(input$markersummary_rows_selected)
     loc = req(locusAttrs()[i][[1]])
     mutmod = req(loc$mutmod)
-    malemat = mutmod$male |> as.matrix() |> formatMatrix() |> gt::fmt_auto()
-    femalemat = mutmod$female |> as.matrix() |> formatMatrix() |> gt::fmt_auto()
+    malemat = mutmod$male |> as.matrix() |> formatMatrix()
+    femalemat = mutmod$female |> as.matrix() |> formatMatrix()
     output$mutmatrix = gt::render_gt({
       switch(req(input$mutsex), Female = femalemat, Male = malemat)
     }, height = 400)
