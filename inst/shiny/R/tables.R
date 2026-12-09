@@ -112,7 +112,7 @@ formatResultTable = function(x, title = NULL, usealias = FALSE, aliasPM = NULL,
       style = list(
         gt::cell_text(align = "left", size = "medium", style = "italic", weight = "normal"),
         gt::cell_borders(style = NULL),
-        "padding-bottom: 8px; padding-top: 0;"
+        "padding-bottom: 8px; padding-top: 0; padding-right: 0;"
       ),
       locations = gt::cells_title()
     )
@@ -216,6 +216,26 @@ formatLRmatrix = function(m, title = NULL, LRthresh = 1e4, usealias = FALSE,
   naRows = rownames(m)[rowSums(naMat) == ncol(m)]
   naCols = colnames(m)[colSums(naMat) == nrow(m)]
 
+  thresh2 = max(1, LRthresh/10)
+
+  # Add colour legend to title
+  if(!is.null(title)) {
+    box = function(txt, col)
+      span(txt, style = paste0("display:inline-block; padding:2px 5px; margin-left:4px;",
+                               "border:1px solid #ccc; border-radius:4px; background:", col))
+    lab = function(x) paste0("LR\u2009\u2265\u2009",
+                             format(x, big.mark = if(x >= 1e4) "\u2009" else "", scientific = FALSE))
+
+    title = gt::html(as.character(div(class = "aligned-row-wide",
+      span(title),
+      span(style = "font-size:small; font-style:normal; white-space:nowrap;",
+        box(lab(LRthresh), "lightgreen"),
+        if(thresh2 < LRthresh) box(lab(thresh2), "#E8FBD7"),
+        box("LR\u2009<\u20091", "#FBE3E3")
+      )
+    )))
+  }
+
   tbl = formatMatrix(m) |>
     .addTitle(title) |>
     tab_style(
@@ -236,11 +256,11 @@ formatLRmatrix = function(m, title = NULL, LRthresh = 1e4, usealias = FALSE,
       ) |>
       tab_style(
         style = cell_fill(color = "#E8FBD7"),
-        locations = cells_body(rows = m[,cl] < LRthresh & m[,cl] >= LRthresh/10, columns = cl)
+        locations = cells_body(rows = m[,cl] < LRthresh & m[,cl] >= thresh2, columns = cl)
       ) |>
       tab_style(
         style = cell_fill(color = "#FBE3E3"),
-        locations = cells_body(rows = m[,cl] < 1, columns = cl)
+        locations = cells_body(rows = m[,cl] < 1-1e10, columns = cl)
       ) |>
       tab_style(
         style = cell_text(color = "gray"),

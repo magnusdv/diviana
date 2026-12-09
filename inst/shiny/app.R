@@ -893,8 +893,9 @@ server = function(input, output, session) {
       m = m[.compactRows(pmRows), .compactRows(amRows), drop = FALSE]
     }
 
-    formatLRmatrix(m, title = "Pairwise LR matrix",
-                   input$LRthresh, settings$useAliases, aliasPM = aliasPM())
+    thresh = input$LRthresh
+    req(is.finite(thresh) & thresh >= 1, cancelOutput = TRUE)
+    formatLRmatrix(m, title = "Pairwise LRs", thresh, settings$useAliases, aliasPM = aliasPM())
   }, height = 600)
 
   output$exmatrix = gt::render_gt({ .debug("render exclusion matrix")
@@ -905,7 +906,7 @@ server = function(input, output, session) {
       hasResult = !is.na(m)
       m = m[rowSums(hasResult) > 0, colSums(hasResult) > 0, drop = FALSE]
     }
-    formatExclusionMatrix(m, title = "Pairwise exclusion matrix",
+    formatExclusionMatrix(m, title = "Exclusion matrix (number of inconsistent markers)",
                           input$maxIncomp, settings$useAliases, aliasPM = aliasPM())
   }, height = 600)
 
