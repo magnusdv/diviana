@@ -89,7 +89,8 @@ formatResultTable = function(x, title = NULL, usealias = FALSE, aliasPM = NULL,
     ) |>
     tab_style(
       style = cell_text(whitespace = "nowrap"),
-      locations = cells_body(columns = c("LR", "GLR", "Conclusion", "Comment")))
+      locations = cells_body()
+    )
 
   tab
 }
