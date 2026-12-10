@@ -34,7 +34,7 @@ DIVIANA supports the following input formats:
   GeneMapper export formats are also supported.
 - **Complete datasets:** Reload datasets previously saved, or import
   `.fam` files exported from the DVI module of
-  [Familias](https://familias.no/).
+  [Familias](https://familias.name/).
 - **Pedigrees:** Interactive pedigree builder and editor, with automatic
   construction from relationship information in AM tables.
 - **Aliases:** Simplify long or cumbersome AM and PM sample names for
