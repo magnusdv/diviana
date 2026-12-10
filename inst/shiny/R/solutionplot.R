@@ -16,7 +16,7 @@ plotSolutionDIVIANA = function(dvi, summary, pednrs = NULL, labs = dvi$missing,
 
   refs = typedMembers(dvi$am)
   miss = dvi$missing
-  conc = summary$Conclusion
+  conc = baseConclusion(summary$Conclusion)
 
   groups = lapply(names(COLS_BG) |> .setnames(), function(g) miss[conc == g])
   groups$noconc = miss[conc == ""]
@@ -28,7 +28,9 @@ plotSolutionDIVIANA = function(dvi, summary, pednrs = NULL, labs = dvi$missing,
   }
 
   excl = groups$Excluded
-  stillmiss = .mysetdiff(miss, unlist(groups[c("Undisputed", "Match (GLR)", "Symmetric match", "Probable", "Disputed")]))
+  stillmiss = .mysetdiff(miss,
+    unlist(groups[c("Undisputed", "Match (GLR)", "Symmetric match", "Probable",
+                    "Probable (GLR)", "Symmetric probable", "Disputed")]))
   linecol = list("red" = c(excl, stillmiss))
   carrier = stillmiss
 

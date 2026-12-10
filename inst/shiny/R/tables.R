@@ -18,13 +18,15 @@
 
 # Fill colours in table & plot
 COLS_BG = c(
-  "Undisputed"      = "#61D04F", #palette()[3]
-  "Match (GLR)"     = "#61D04F",
+  "Undisputed"      = "#86DD76", # "#61D04F", #palette()[3]
+  "Match (GLR)"     = "#86DD76",
   "Symmetric match" = "greenyellow",
   "Probable"        = "orange",
+  "Probable (GLR)"    = "orange",
+  "Symmetric probable" = "#FFBE59",
   "Disputed"        = "yellow",
-  "Excluded"        = "plum1",
-  "Nonidentifiable" = "lightgray",
+  "Nonidentifiable" = "gray95",
+  "Excluded"        = "#E6D5E5", #"#E3CDE6",
   "No match"        = NA,
   "Inconclusive"    = NA,
   "Inconclusive GLR"= NA
@@ -33,6 +35,8 @@ COLS_BG = c(
 # Text colour + carrier symbols in plot
 redText = c("Nonidentifiable", "No match", "Inconclusive")
 
+# Utility to remove asterisks, e.g. 'Excluded*'
+baseConclusion = function(x) gsub("*", "", x, fixed = TRUE)
 
 formatResultTable = function(x, title = NULL, usealias = FALSE, aliasPM = NULL,
                              style = 6, compact = FALSE) {
@@ -77,7 +81,7 @@ formatResultTable = function(x, title = NULL, usealias = FALSE, aliasPM = NULL,
     fmt_scientific(c("LR", "GLR"), decimals = 2, exp_style = "e", force_sign_n = TRUE) |>
     fmt_number("LR",  decimals = 2, rows = LR >= 0.1 & LR < 1000) |>
     fmt_number("GLR", decimals = 2, rows = GLR >= 0.1 & GLR < 1000) |>
-    cols_add(colour = unname(COLS_BG[as.character(Conclusion)])) |>
+    cols_add(colour = unname(COLS_BG[baseConclusion(Conclusion)])) |>
     cols_hide("colour") |>
     tab_style(
       style = cell_fill(color = from_column(column = "colour")),
@@ -85,7 +89,7 @@ formatResultTable = function(x, title = NULL, usealias = FALSE, aliasPM = NULL,
     ) |>
     tab_style(
       style = cell_text(color = "red"),
-      locations = cells_body(columns = "Conclusion", rows = Conclusion %in% redText)
+      locations = cells_body(columns = "Conclusion", rows = baseConclusion(Conclusion) %in% redText)
     ) |>
     tab_style(
       style = cell_text(whitespace = "nowrap"),
@@ -96,7 +100,7 @@ formatResultTable = function(x, title = NULL, usealias = FALSE, aliasPM = NULL,
 }
 
 .compactRows = function(x) {
-  x$Conclusion %notin% c("No match", "Excluded")
+  baseConclusion(x$Conclusion) %notin% c("No match", "Excluded", "Nonidentifiable")
 }
 
 .addTitle = function(tab, title = NULL) {

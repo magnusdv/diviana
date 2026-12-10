@@ -350,7 +350,7 @@ mergePmServer = function(id, trigger, dvi, checkDatabase,
         return()
 
       g = groups[[hit[1]]]
-      showLRmatrix(res$LRmat[g, g, drop = FALSE], "Pairwise LR matrix", "lrBack")
+      showLRmatrix(res$LRmat[g, g, drop = FALSE], "Pairwise LRs", "lrBack")
     })
 
     observeEvent(input$lrBack, showMain())
