@@ -89,8 +89,8 @@ ui = bs4Dash::bs4DashPage(
     tags$head(tags$script(src = "scripts.js"), tags$script(src = "moth.js")),
 
     useShinyjs(),
-    useBusyIndicators(spinners = FALSE, pulse = TRUE, fade = FALSE),
-    busyIndicatorOptions(pulse_height = "10px"),
+    useBusyIndicators(spinners = FALSE, pulse = TRUE),
+    busyIndicatorOptions(pulse_height = "10px", fade_opacity = 0, fade_selector = "html"),
 
    tabItems(
 
