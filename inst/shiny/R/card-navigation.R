@@ -5,10 +5,12 @@ cardNavigation = function(id, title, ...) {
     div(class = "aligned-row-wide",
       title,
       ...,
-      div(class = "aligned-row",
-        actionBttn(ns("prev"), label = myIcon("backward-step", align = "-0.15em"), style = "jelly", size = "s"),
+      div(class = "aligned-row", style = "gap:6px;",
+        actionLink(ns("prev"), icon("chevron-left"), title = "Previous",
+                   style = "position:relative; top:1px;"),
         textOutput(ns("counter"), container = tags$b),
-        actionBttn(ns("nxt"), label = myIcon("forward-step", align = "-0.15em"), style = "jelly", size = "s")
+        actionLink(ns("nxt"), icon("chevron-right"), title = "Next",
+                   style = "position:relative; top:1px;")
       )
     )
   )
