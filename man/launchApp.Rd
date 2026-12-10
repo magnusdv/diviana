@@ -14,8 +14,6 @@ Launches DIVIANA in the default browser while keeping the R console available.
 }
 \examples{
 
-\dontrun{
-launchApp()
-}
+if(interactive()) launchApp()
 
 }

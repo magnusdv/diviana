@@ -6,9 +6,7 @@
 #'
 #' @examples
 #'
-#' \dontrun{
-#' launchApp()
-#' }
+#' if(interactive()) launchApp()
 #'
 #' @export
 launchApp = function() {
