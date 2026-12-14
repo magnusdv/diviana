@@ -169,6 +169,9 @@ formatExclusionMatrix = function(m, title = NULL, maxIncomp = 2, usealias = FALS
   naRows = rownames(m)[rowSums(naMat) == ncol(m)]
   naCols = colnames(m)[colSums(naMat) == nrow(m)]
 
+  if(!is.null(title))
+    title = gt::html(as.character(div(class = "aligned-row-wide", title)))
+
   tbl = formatMatrix(m) |>
     .addTitle(title) |>
     tab_style(

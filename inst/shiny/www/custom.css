@@ -139,3 +139,14 @@
 .card-header:has(#solutioncard-counter) { padding-block: 0.68rem; }
 
 html.shiny-busy::after { animation-delay: 500ms; }
+
+
+:is(#lrmatrix, #exmatrix) div:has(> table.gt_table) {
+  container-type: inline-size;
+}
+:is(#lrmatrix, #exmatrix) .gt_heading .aligned-row-wide {
+  position: sticky;
+  left: 6px;
+  max-width: calc(100cqw - 8px);
+}
+
