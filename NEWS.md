@@ -1,8 +1,10 @@
 # diviana 0.6.1
 
-* Asynchronous SOLVE, keeping the app responsive during computations.
-* Live progress information and a new ABORT button.
+* Asynchronous SOLVE, showing live progress info, and a new ABORT button.
 * New buttons for exporting pedigrees and the marker database.
+* More flexible relabelling and sorting of families.
+* Added legend to LR matrix.
+* Refined contents of the info summary box.
 * Minor UI improvements and improved error handling.
 
 
