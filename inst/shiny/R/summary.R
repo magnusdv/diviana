@@ -1,6 +1,6 @@
-
-# Summarise loaded samples and pedigree records, independently of analysis preparation
+# Summarise the loaded data and pedigrees
 dviSummary = function(am, pm, peds, amAlleles, dbMarkers, dbLabel, nAdded = 0L) {
+  # Helpers for summary text
   count = function(n, singular, plural = paste0(singular, "s"))
     paste(n, if(n == 1L) singular else plural)
   warn = function(x, when = TRUE) if(when) tags$em(x, class = "text-orange") else x
@@ -10,81 +10,110 @@ dviSummary = function(am, pm, peds, amAlleles, dbMarkers, dbLabel, nAdded = 0L) 
 
   sexText = function(sex) {
     if(!length(sex)) return("")
+    # Count males, females and unknown sex
     n = tabulate(match(sex, c(1L, 2L), nomatch = 3L), nbins = 3L)
     used = which(n > 0L)
     labels = c("male", "female", "unknown sex")
-    text = if(length(sex) == 1L) labels[used] else
-      if(length(used) == 1L) paste("all", labels[used]) else
-        toString(paste(n[used], c("male", "female", "unknown")[used]))
+
+    # Distinguish single, uniform and mixed groups
+    if(length(sex) == 1L)
+      text = labels[used]
+    else if(length(used) == 1L)
+      text = paste("all", labels[used])
+    else
+      text = toString(paste(n[used], c("male", "female", "unknown")[used]))
     paste0(" (", text, ")")
   }
 
+  # Count samples and families
   nAM = NROW(am)
   nPM = NROW(pm)
   nFam = length(peds)
   hasData = nAM + nPM + nFam > 0L
 
-  # Count assignments against loaded sample IDs, not stale pedigree references
+  # Count unassigned samples and families without loaded references
   refs = lapply(peds, `[[`, "refs")
-  unassigned = sum(!am$Sample %in% unlist(refs, use.names = FALSE))
-  noRefs = sum(vapply(refs, function(x) !any(x %in% am$Sample), logical(1)))
-  assignment = if(unassigned == nAM) {
-    if(nAM == 1L) "Not assigned to pedigree" else "None assigned to pedigrees"
-  } else paste(unassigned, "not assigned to pedigrees")
+  refIDs = unlist(refs, use.names = FALSE)
+  unassigned = sum(am$Sample %notin% refIDs)
+  refFam = rep.int(seq_along(peds), lengths(refs))
+  noRefs = sum(tabulate(refFam[refIDs %in% am$Sample], nbins = nFam) == 0L)
 
-  # Any observed allele counts as typed, including partial genotypes
+  # Describe AM sample assignments
+  if(!unassigned)
+    assignment = if(nAM == 1L) " (assigned to pedigree)" else " (all assigned to pedigrees)"
+  else {
+    txt = paste(unassigned, "not assigned to pedigrees")
+    if(unassigned == nAM)
+      txt = if(nAM == 1L) "Not assigned to pedigree" else "None assigned to pedigrees"
+    assignment = tagList(sep, warn(txt))
+  }
+
+  # Count AM samples without any observed alleles
   untyped = if(length(amAlleles))
-    sum(.rowSums(!amAlleles %in% c("", ".", "-", "0", "NA", NA),
+    sum(.rowSums(amAlleles %notin% c("", ".", "-", "0", "NA", NA),
                  nAM, ncol(amAlleles)) == 0L) else nAM
 
+  # Count missing persons and family types
   nMiss = lengths(lapply(peds, `[[`, "miss"))
   nMissing = sum(nMiss)
   simple = sum(nMiss == 1L)
   complex = sum(nMiss > 1L)
   noMissing = sum(nMiss == 0L)
-  types = if(nFam && simple == nFam) {
-    if(nFam == 1L) "simple" else "all simple"
-  } else if(nFam && complex == nFam) {
-    if(nFam == 1L) "complex" else "all complex"
-  } else toString(c(if(simple) paste(simple, "simple"), if(complex) paste(complex, "complex")))
+
+  # Describe the mix of simple and complex families
+  types = toString(c(if(simple) paste(simple, "simple"), if(complex) paste(complex, "complex")))
+  if(nFam && simple == nFam)
+    types = if(nFam == 1L) "simple" else "all simple"
+  else if(nFam && complex == nFam)
+    types = if(nFam == 1L) "complex" else "all complex"
+
+  # Get sex of each missing person
   missingSex = unlist(lapply(peds, function(x)
     x$ped$SEX[match(x$miss, x$ped$ID)]), use.names = FALSE)
 
-  # Normalise marker names as in the analysis, but retain markers absent from the database
+  # Get marker names, including those absent from the database
   metadata = c(".rowid", "Fam", "origFam", "Sample", "Alias", "AMEL", "Sex")
-  amMarkers = unique.default(normaliseName(setdiff(names(am), metadata)))
-  pmMarkers = unique.default(normaliseName(setdiff(names(pm), metadata)))
-  markers = if(nAM && nPM) intersect(amMarkers, pmMarkers) else
-    if(nAM) amMarkers else pmMarkers
-  markerText = if(nAM && nPM) {
-    if(length(markers) == length(amMarkers) && length(markers) == length(pmMarkers))
-      paste(length(markers), "(AM and PM)")
-    else
-      sprintf("%d AM, %d PM (%d shared)", length(amMarkers), length(pmMarkers), length(markers))
-  } else if(nAM || nPM) paste(length(markers), if(nAM) "(AM only)" else "(PM only)") else
-    "None loaded"
-  hasDB = length(dbMarkers) > 0L
-  absent = if(hasDB) sum(!markers %in% normaliseName(dbMarkers)) else 0L
+  amMarkers = if(nAM) unique.default(normaliseName(.mysetdiff(names(am), metadata))) else character()
+  pmMarkers = if(nPM) unique.default(normaliseName(.mysetdiff(names(pm), metadata))) else character()
 
+  # Count shared markers when both AM and PM are loaded
+  both = nAM > 0L && nPM > 0L
+  markers = if(both) .myintersect(amMarkers, pmMarkers) else c(amMarkers, pmMarkers)
+  nMark = length(markers)
+
+  # Format marker counts
+  if(both && (nMark != length(amMarkers) || nMark != length(pmMarkers)))
+    markerText = sprintf("%d (AM), %d (PM); %d shared", length(amMarkers), length(pmMarkers), nMark)
+  else if(!nMark)
+    markerText = "0"
+  else {
+    markerSource = if(both) "AM and PM" else if(nAM) "AM" else "PM"
+    markerText = sprintf("%d (%s)", nMark, markerSource)
+  }
+
+  # Count markers absent from the database
+  hasDB = length(dbMarkers) > 0L
+  absent = if(hasDB) sum(markers %notin% normaliseName(dbMarkers)) else 0L
+
+  # Prepare sample summaries
+  untypedText = if(untyped) tagList(sep, warn(paste(untyped, "untyped")))
+  amText = if(nAM) tagList(count(nAM, "sample"), assignment, untypedText) else warn("0 samples", hasData)
+  pmText = if(nPM) tagList(count(nPM, "sample"),
+    sexText(match(pm$Sex, c("M", "F"), nomatch = 0L))) else warn("0 samples", hasData)
+
+  # Assemble the summary box
   content = div(style = "font-weight:normal;line-height:1.25",
-    line("AM", if(nAM) tagList(
-      count(nAM, "sample"), if(unassigned) tagList(sep, warn(assignment)) else
-        if(nAM == 1L) " (assigned to pedigree)" else " (all assigned to pedigrees)",
-      if(untyped) tagList(sep, warn(paste(untyped, "untyped")))) else
-        warn("No samples loaded", hasData)),
-    line("Pedigrees", if(nFam) tagList(
-      count(nFam, "family", "families"),
-      if(nzchar(types)) paste0(" (", types, ")")) else warn("None", hasData)),
-    if(nMissing) detail(count(nMissing, "missing person"), sexText(missingSex)),
+    line("AM", amText),
+    line("Pedigrees", warn(as.character(nFam), hasData && !nFam),
+      if(nzchar(types)) paste0(" (", types, ")")),
     if(noMissing) detail(warn(paste(count(noMissing, "family", "families"),
                                     "without missing persons"))),
     if(noRefs) detail(warn(paste(count(noRefs, "family", "families"), "without references"))),
-    line("PM", if(nPM) tagList(count(nPM, "sample"),
-      sexText(match(pm$Sex, c("M", "F"), nomatch = 0L))) else
-        warn("No samples loaded", hasData)),
-    line("Markers", warn(markerText, hasData && !length(markers)),
+    line("Missing", as.character(nMissing), sexText(missingSex)),
+    line("PM", pmText),
+    line("Markers", warn(markerText, hasData && !nMark),
       if(absent) tagList(sep, warn(paste(absent, "absent from database")))),
-    line("Frequencies", if(hasDB) dbLabel else warn("Not selected", hasData),
+    line("Frequencies", if(hasDB) dbLabel else warn("N/A", hasData),
       if(nAdded) tagList(sep, warn(count(nAdded, "added allele"))))
   )
 
