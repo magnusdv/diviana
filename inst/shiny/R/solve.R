@@ -78,7 +78,7 @@ setupSolve = function(input, output, session, dvi, settings, checkDatabase,
       args = solveArgs()
       if(!isTRUE(args$threshold > 1)) stop("`threshold` must be a number larger than 1", call. = FALSE)
       s$proc = callr::r_bg(function(...) {
-        options(warn = 1)
+        options(warn = 1, width = 1000)
         dvir::dviSolve(...)
       }, args = c(list(dat), args), stdout = logfile, stderr = "2>&1", supervise = TRUE,
       user_profile = FALSE)
@@ -117,25 +117,20 @@ setupSolve = function(input, output, session, dvi, settings, checkDatabase,
     if(!length(h)) return()
     stage = trimws(sub("  \\[\\+.*$| -+$", "", sub("^------ ", "", log[h])))
     lines = log[seq.int(h, length(log))]
+
     detail = ""
-    if(stage %in% c("AM-driven: Simple families", "AM-driven: Complex families")) {
-      fam = grep("^[0-9]+ (simple|complex) famil(y|ies): ", lines, value = TRUE)[1]
-      if(!is.na(fam))
-        stage = if(startsWith(fam, "1 ")) paste("AM-driven: Family", sub("^[^:]+: ", "", fam))
-                else paste0(stage, " (", sub(" .*", "", fam), ")")
+    if(stage == "AM-driven: Complex families") {
+      f = tail(grep("^Family ", lines), 1)
+      if(length(f)) {
+        stage = paste("AM-driven:", lines[f])
+        a = tail(grep("^Number of assignments: ", lines[seq.int(f, length(lines))], value = TRUE), 1)
+        if(length(a)) {
+          detail = sub("Number of assignments:", "Joint assignments:", a, fixed = TRUE)
+          detail = sub(" (exact)", "", detail, fixed = TRUE)
+        }
+      }
     }
-    if(startsWith(stage, "AM-driven: Simple families")) {
-      fam = tail(grep("^Family ", lines, value = TRUE), 1)
-      if(length(fam)) detail = paste("Latest:", fam)
-    }
-    a = tail(grep("^Number of assignments: ", lines, value = TRUE), 1)
-    if(length(a)) {
-      n = format(as.numeric(sub("^Number of assignments: ([^ ]+).*", "\\1", a)),
-                 big.mark = ",", scientific = FALSE, trim = TRUE)
-      detail = if(startsWith(stage, "AM-driven: Family ")) paste("Evaluating", n, "joint assignments")
-               else paste("Latest joint assignment count:", n)
-      if(endsWith(a, "(lower bound)")) detail = paste(detail, "(lower bound)")
-    }
+
     s$stage = stage
     s$detail = detail
   }, priority = -2)
@@ -158,15 +153,20 @@ setupSolve = function(input, output, session, dvi, settings, checkDatabase,
     div(class = "card card-body mb-2 dvi-progress",
         div(class = "aligned-row", style = "gap:10px;",
             span(class = "dvi-spinner", `aria-hidden` = "true"),
-            div(class = "flex-grow-1 text-truncate", strong("Analysis in progress"),
-                div(class = "text-truncate", tags$small(class = "text-muted mr-2", "Current step:"),
-                    strong(textOutput("solveStage", inline = TRUE))),
-                div(class = "small text-truncate", style = "height:1.2em;", textOutput("solveDetail", inline = TRUE))),
+            div(class = "flex-grow-1 text-truncate",
+              strong("Analysis in progress"),
+              div(class = "text-truncate", textOutput("solveStage", inline = TRUE)),
+              div(class = "small text-muted text-truncate", style = "height:1.2em;",
+                  textOutput("solveDetail", inline = TRUE))),
             div(class = "small text-muted text-right ml-auto flex-shrink-0",
                 div(class = "mb-1", paste("Started at", format(s$started, "%H:%M"))),
                 textOutput("solveElapsed", inline = TRUE))))
   })
-  output$solveElapsed = renderText(sprintf("Elapsed: %.0f s", s$elapsed))
+  output$solveElapsed = renderText({
+    sec = s$elapsed
+    if(sec < 60) sprintf("Elapsed: %d s", sec)
+    else sprintf("Elapsed: %d min %d s", sec %/% 60, sec %% 60)
+  })
   output$solveStage = renderText(s$stage)
   output$solveDetail = renderText(s$detail)
   output$solvelog = renderText(paste(logMessage(), collapse = "\n"))
