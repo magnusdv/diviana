@@ -3,8 +3,8 @@
 setupRelabel = function(input, output, session, pedigrees, pedIssues, mainMissing,
                         identifications, currentDviData, amData) {
 
-  defaultRelabelOptions = list(families = "keep", prefix = "F", missing = "keep",
-                               format = "[FNAME]-M[MIDX_FAM]")
+  defaultRelabelOptions = list(families = "keep", find = "", replace = "",
+                               sort = FALSE, missing = "keep", format = "[FNAME]-M[MIDX_FAM]")
   pendingRelabel = reactiveVal(NULL)
 
   observeEvent(amData$relabel(), {
@@ -18,24 +18,46 @@ setupRelabel = function(input, output, session, pedigrees, pedIssues, mainMissin
     fmt = input$relabelMissing
     if(fmt == "keep") fmt = NULL
     else if(fmt == "custom") fmt = input$relabelFormat
-    families = if(input$relabelFamilies == "mp")
-      vapply(pedigrees(), function(p) if(length(p$miss)) p$miss[1] else p$famid, "")
-    dvir::relabelDVI(req(currentDviData()), families = families,
-                     familyPrefix = if(input$relabelFamilies == "prefix") input$relabelPrefix,
-                     missingFormat = fmt)
+    dvi = req(currentDviData())
+    old = names(dvi$am)
+    families = old
+    if(input$relabelFamilies == "seq")
+      families = paste0("F", seq_along(old))
+    else if(input$relabelFamilies == "mp")
+      families = vapply(pedigrees()[old], function(p) if(length(p$miss)) p$miss[1] else p$famid, "")
+    else if(input$relabelFamilies == "replace" && nzchar(input$relabelFind %||% ""))
+      families = gsub(input$relabelFind, input$relabelReplace %||% "", old, fixed = TRUE)
+    if(anyNA(families) || any(!nzchar(trimws(families))))
+      stop2("Family names cannot be empty")
+
+    # Sort by new family names
+    if(isTRUE(input$relabelSort)) {
+      ord = order(.naturalKey(families))
+      old = old[ord]
+      families = families[ord]
+      dvi$am = dvi$am[ord]
+      dvi$missing = unlist(lapply(pedigrees()[old], `[[`, "miss"), use.names = FALSE)
+    }
+
+    # Retain old family names in the new order
+    dvi = dvir::relabelDVI(dvi, families = unname(families), missingFormat = fmt)
+    list(dvi = dvi, old = old)
   })
 
   output$relabelPreview = renderUI({
-    tryCatch(relabelPreviewTable(req(currentDviData()), relabeled()),
-             error = function(e) span(class = "text-danger", conditionMessage(e)))
+    tryCatch({
+      z = relabeled()
+      relabelPreviewTable(req(currentDviData()), z$dvi, z$old)
+    }, error = function(e) span(class = "text-danger", conditionMessage(e)))
   })
 
   observeEvent(input$applyRelabel, {
     tryCatch({
-      pendingRelabel(list(dvi = relabeled(),
-                          opt = list(families = input$relabelFamilies, prefix = input$relabelPrefix,
-                                     missing = input$relabelMissing, format = input$relabelFormat)))
-      showModal(confirmModal("Replace existing family and missing-person labels?",
+      opt = list(families = input$relabelFamilies, find = input$relabelFind,
+                 replace = input$relabelReplace,
+                 sort = input$relabelSort, missing = input$relabelMissing, format = input$relabelFormat)
+      pendingRelabel(c(relabeled(), list(opt = opt)))
+      showModal(confirmModal("Apply the new labels and family order?",
                              "relabelBack", "confirmRelabel"))
     }, error = showErr)
   })
@@ -47,13 +69,13 @@ setupRelabel = function(input, output, session, pedigrees, pedIssues, mainMissin
     tryCatch({
       z = req(pendingRelabel())
       dvi = z$dvi
-      old = names(pedigrees())
+      old = z$old
       peds = Map(function(dat, ped, fam) {
         dat$ped = ped
         dat$famid = fam
         dat$miss = intersect(dvi$missing, ped$ID)
         dat
-      }, pedigrees(), dvi$am, names(dvi$am))
+      }, pedigrees()[old], dvi$am, names(dvi$am))
       names(peds) = names(dvi$am)
 
       # Update original family information, including unassigned references
@@ -92,11 +114,17 @@ relabelPedigreesDialog = function(opt) {
         div(style = "flex:1;min-width:0",
           radioButtons("relabelFamilies", "Family names",
                        choices = c("Keep existing" = "keep",
+                                   "F1, F2, ..." = "seq",
                                    "Name after missing person" = "mp",
-                                   "Sequential (1, 2, ...) with prefix" = "prefix"),
+                                   "Find and replace text" = "replace"),
                        selected = opt$families),
-          conditionalPanel("input.relabelFamilies == 'prefix'",
-                           textInput("relabelPrefix", NULL, opt$prefix, width = "120px"))
+          conditionalPanel("input.relabelFamilies == 'replace'",
+                           htmltools::tagQuery(div(class = "d-flex", style = "gap:6px",
+                               textInput("relabelFind", "Find", opt$find, width = "110px"),
+                               textInput("relabelReplace", "Replace with", opt$replace, width = "120px")))$
+                             find("input")$addClass("form-control-sm")$resetSelected()$
+                             find("label")$addClass("mb-0")$allTags()),
+          div(class = "mt-2", checkboxInput("relabelSort", "Sort by family name", value = opt$sort))
         ),
         div(style = "flex:0 0 190px;min-width:0",
           radioButtons("relabelMissing", "Missing persons",
@@ -140,10 +168,11 @@ relabelPedigreesDialog = function(opt) {
   )
 }
 
-# Show at most ten labels from the first three families
-relabelPreviewTable = function(old, new) {
+# Show at most ten rows from the first five families in the new order
+relabelPreviewTable = function(old, new, oldNames) {
+  old$am = old$am[oldNames]
   sep = "border-left:2px solid #adb5bd"
-  rows = lapply(seq_len(min(3L, length(old$am))), function(i) {
+  rows = lapply(seq_len(min(5L, length(old$am))), function(i) {
     a = intersect(old$missing, old$am[[i]]$ID)
     b = intersect(new$missing, new$am[[i]]$ID)
     if(!length(a)) a = b = ""
