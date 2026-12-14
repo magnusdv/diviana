@@ -68,6 +68,10 @@
 }
 .ped-review option { background-color: #fff3cd; color: #523400; }
 
+
+/* Overview plot controls */
+#overviewMax { height: auto; text-align: center; padding: 4px 5px; }
+
 #markersummary table.dataTable th,
 #markersummary table.dataTable td {padding-bottom: 2px; padding-top: 2px}
 

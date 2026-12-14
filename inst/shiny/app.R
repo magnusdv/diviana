@@ -756,10 +756,13 @@ server = function(input, output, session) {
     overviewLarge(nPages > 1L || sum(pedsize(peds)) > 30L)
     overviewPage(1)
 
-    pmControl = checkboxInput("overviewPM",
-      if(npm > 30L)
-        span("Show PM", tags$br(), tags$small("(too many)"), style = "line-height:1.1")
-      else "Show PM", value = showPM, width = "auto")
+    pmLabel = "Show PM"
+    if(npm > 30L)
+      pmLabel = span(pmLabel, tags$small("(too many)"),
+                     style = "display:flex; flex-direction:column; line-height:1")
+
+    pmControl = checkboxInput("overviewPM", pmLabel, value = showPM, width = "auto")
+
     if(npm == 0L || npm > 30L)
       pmControl = div(class = "text-muted", shinyjs::disabled(pmControl))
 
@@ -772,10 +775,13 @@ server = function(input, output, session) {
           prettySwitch("overviewLarge", "Large window", value = overviewLarge(),
                        status = "primary", slim = TRUE, width = "auto"),
           pmControl,
-          div(class = "aligned-row", style = "gap:8px;white-space:nowrap",
-            span("Max families/page"),
+          div(
+            class = "aligned-row", style = "gap:6px; margin-left:1em; white-space:nowrap",
             selectInput("overviewMax", NULL, choices = c(1, 2, 3, 4, 6, 8, 10),
-                        selected = 6, selectize = FALSE, width = "70px"))),
+                        selected = 6, selectize = FALSE, width = "44px"),
+            span("families per page")
+          )
+        ),
         modalButton("Close")),
       easyClose = TRUE
     ))
