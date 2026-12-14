@@ -43,6 +43,7 @@ cardCounter = function(id, mod) {
 
     # Show the current page and total
     output$counter = renderText(sprintf("%d/%d", counter(), mod()))
+    outputOptions(output, "counter", suspendWhenHidden = FALSE)
 
     # Return the counter for external use
     counter

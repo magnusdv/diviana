@@ -513,7 +513,7 @@ server = function(input, output, session) {
                identifications, currentDviData, dataServerAM)
 
   # Flagged pedigrees can be opened and approved from the card header
-    output$reviewControl = renderUI({
+  output$reviewControl = renderUI({
     issues = pedIssues()
     issues = issues[intersect(names(pedigrees()), names(issues))]
     if(!length(issues)) return(NULL)
@@ -533,6 +533,7 @@ server = function(input, output, session) {
                      title = "Approve current pedigree",
                      disabled = if(current %in% names(issues)) NULL else "disabled"))
   })
+  outputOptions(output, "reviewControl", suspendWhenHidden = FALSE)
 
   observeEvent(input$issueFamily, {
     i = match(req(input$issueFamily), names(pedigrees()))
@@ -814,6 +815,10 @@ server = function(input, output, session) {
   output$amMsg   = renderUI(cpMessage(kappa$am, "am", nref = nRefs(), across = input$acrossComps))
   output$pmMsg   = renderUI(cpMessage(kappa$pm, "pm", nvic = length(mainPM())))
   output$ampmMsg = renderUI(cpMessage(kappa$ampm, "ampm", nref = nRefs(), nvic = length(mainPM())))
+
+  outputOptions(output, "amMsg", suspendWhenHidden = FALSE)
+  outputOptions(output, "pmMsg", suspendWhenHidden = FALSE)
+  outputOptions(output, "ampmMsg", suspendWhenHidden = FALSE)
 
   output$amTable = DT::renderDT(
     formatCP(kappa$am, settings$useAliases, alias1 = aliasAM()), server = FALSE)

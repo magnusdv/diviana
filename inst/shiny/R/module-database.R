@@ -231,6 +231,8 @@ setupDatabase = function(input, output, session, am, pm, settings, loading) {
         "No frequency database selected. Equal frequencies are used temporarily.")
   })
 
+  outputOptions(output, "databaseStatus", suspendWhenHidden = FALSE)
+
   output$addedAllelesNote = renderUI({
     if(any(lengths(attr(DBext(), "added"))))
       p(class = "text-muted mt-2",

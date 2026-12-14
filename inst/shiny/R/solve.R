@@ -148,6 +148,8 @@ setupSolve = function(input, output, session, dvi, settings, checkDatabase,
       actionBttn("abortSolve", "ABORT", color = "danger",
                  block = TRUE, style = "material-flat")
   })
+  outputOptions(output, "solveButton", suspendWhenHidden = FALSE)
+
   observe(shinyjs::toggleState("downloadTables_bttn", !is.null(tables$AM) && !is.null(tables$PM)))
 
   # Keep the spinner and panel independent of the changing text outputs
