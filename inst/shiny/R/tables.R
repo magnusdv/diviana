@@ -122,7 +122,7 @@ formatResultTable = function(x, title = NULL, usealias = FALSE, aliasPM = NULL,
     )
 }
 
-# Result matrices (LR/exclusion) ----------------------------------------------
+# Mutation and result matrices ----------------------------------------------
 
 # Shared formatting options
 formatMatrix = function(m) {
@@ -156,126 +156,104 @@ formatMatrix = function(m) {
     )
 }
 
-formatExclusionMatrix = function(m, title = NULL, maxIncomp = 2, usealias = FALSE,
-                                 aliasPM = NULL, transpose = FALSE) {
-  if(usealias && !is.null(aliasPM))
-    rownames(m) = aliasPM[rownames(m)]
-
-  if (transpose) m = t(m)
-
-  rowsEx = which(apply(m, 1, allAbove, maxIncomp))
-  colsEx = which(apply(m, 2, allAbove, maxIncomp))
-  naMat = is.na(m)
-  naRows = rownames(m)[rowSums(naMat) == ncol(m)]
-  naCols = colnames(m)[colSums(naMat) == nrow(m)]
-
-  if(!is.null(title))
-    title = gt::html(as.character(div(class = "aligned-row-wide", title)))
-
-  tbl = formatMatrix(m) |>
-    .addTitle(title) |>
-    tab_style(
-      style = cell_text(color = "red"),
-      locations = list(cells_column_labels(colsEx), cells_stub(rowsEx))
-    ) |>
-    tab_style(
-      style = cell_text(color = "gray60"),
-      locations = list(cells_column_labels(naCols), cells_stub(naRows))
-    ) |>
-    tab_options(
-      column_labels.background.color = "#E6E6FA",
-      stub.background.color = "#FFE5B4"
-    )
-
-  # Colour individual entries
-  for(cl in colnames(m)) {
-    tbl = tbl |>
-      tab_style(
-        style = cell_text(color = "red"),
-        locations = cells_body(rows = m[,cl] > maxIncomp, columns = cl)
-      ) |>
-      tab_style(
-        style = cell_fill(color = "lightgreen"),
-        locations = cells_body(rows = m[,cl] == 0, columns = cl)
-      ) |>
-      tab_style(
-        style = cell_fill(color = "#E8FBD7"),
-        locations = cells_body(rows = m[,cl] > 0 & m[,cl] <= maxIncomp, columns = cl)
-      ) |>
-      tab_style(
-        style = cell_text(color = "gray"),
-        locations = cells_body(rows = is.na(m[,cl]), columns = cl)
-      )
-  }
-
-  tbl
+lrLegend = function(threshold) {
+  box = function(txt, col) span(txt, style = paste0("background:", col))
+  lab = function(x) paste0("LR\u2009\u2265\u2009",
+                          format(x, big.mark = if(x >= 1e4) "\u2009" else "", scientific = FALSE))
+  lower = max(1, threshold/10)
+  div(class = "lr-legend",
+      box(lab(threshold), "lightgreen"),
+      if(lower < threshold) box(lab(lower), "#E8FBD7"),
+      box("LR\u2009<\u20091", "#FBE3E3"))
 }
 
+# Scroller needs paging internally, even though no controls are shown
+pairDT = function(dat, matrixView, class, ...) {
+  # Count only data columns when sizing the matrices
+  nc = if(matrixView) ncol(dat) - 1L else 0L
+  if(nrow(dat) > 40 || nc > 20) class = paste(class, "pair-small")
+  else if(nrow(dat) > 20 || nc > 10) class = paste(class, "pair-medium")
 
-formatLRmatrix = function(m, title = NULL, LRthresh = 1e4, usealias = FALSE,
-                          aliasPM = NULL, transpose = FALSE) {
-  if(usealias && !is.null(aliasPM))
-    rownames(m) = aliasPM[rownames(m)]
-
-  if (transpose) m = t(m)
-
-  naMat = is.na(m)
-  naRows = rownames(m)[rowSums(naMat) == ncol(m)]
-  naCols = colnames(m)[colSums(naMat) == nrow(m)]
-
-  thresh2 = max(1, LRthresh/10)
-
-  # Add colour legend to title
-  if(!is.null(title)) {
-    box = function(txt, col)
-      span(txt, style = paste0("display:inline-block; padding:2px 5px; margin-left:4px;",
-                               "border:1px solid #ccc; border-radius:4px; background:", col))
-    lab = function(x) paste0("LR\u2009\u2265\u2009",
-                             format(x, big.mark = if(x >= 1e4) "\u2009" else "", scientific = FALSE))
-
-    title = gt::html(as.character(div(class = "aligned-row-wide",
-      span(title),
-      span(style = "font-size:small; font-style:normal; white-space:nowrap;",
-        box(lab(LRthresh), "lightgreen"),
-        if(thresh2 < LRthresh) box(lab(thresh2), "#E8FBD7"),
-        box("LR\u2009<\u20091", "#FBE3E3")
-      )
-    )))
+  scroll = nrow(dat) > 100
+  opts = list(dom = "t", searching = FALSE, scrollX = TRUE, scrollY = "540px",
+              scrollCollapse = TRUE, paging = scroll, scroller = scroll,
+              deferRender = TRUE, ordering = !matrixView, orderClasses = FALSE)
+  if(matrixView)
+    opts$columnDefs = list(list(defaultContent = '<span class="empty">-</span>', targets = "_all"))
+  else {
+    # Sort on the original LR, including when two displayed values coincide
+    opts$order = list(list(0, "asc"), list(1, "asc"), list(3, "desc"))
+    opts$columnDefs = list(list(type = "natural", targets = 0:2),
+                           list(orderData = 5, targets = 3),
+                           list(visible = FALSE, targets = 5))
   }
+  DT::datatable(dat, class = class, rownames = FALSE, selection = "none", options = opts,
+                extensions = if(scroll) "Scroller" else character(), ...)
+}
 
-  tbl = formatMatrix(m) |>
-    .addTitle(title) |>
-    tab_style(
-      style = cell_text(color = "gray60"),
-      locations = list(cells_column_labels(naCols), cells_stub(naRows))
-    ) |>
-    tab_options(
-      column_labels.background.color = "#E6E6FA",
-      stub.background.color = "#FFE5B4"
-    )
+lrTable = function(m, ex, am, cutoff, aliases) {
+  # Only expand pairs above the cutoff, in the original ID space
+  idx = which(m > cutoff, arr.ind = TRUE)
+  pm = rownames(m)[idx[, 1]]
+  missing = colnames(m)[idx[, 2]]
+  family = am$Family[match(missing, am$Missing)]
+  lr = m[idx]
+  counts = ex[cbind(pm, missing)]
+  if(!is.null(aliases))
+    pm = unname(aliases[pm])
 
-  # Colour individual entries
-  for(cl in colnames(m)) {
-    tbl = tbl |>
-      tab_style(
-        style = cell_fill(color = "lightgreen"),
-        locations = cells_body(rows = m[,cl] >= LRthresh, columns = cl)
-      ) |>
-      tab_style(
-        style = cell_fill(color = "#E8FBD7"),
-        locations = cells_body(rows = m[,cl] < LRthresh & m[,cl] >= thresh2, columns = cl)
-      ) |>
-      tab_style(
-        style = cell_fill(color = "#FBE3E3"),
-        locations = cells_body(rows = m[,cl] < 1-1e10, columns = cl)
-      ) |>
-      tab_style(
-        style = cell_text(color = "gray"),
-        locations = cells_body(rows = is.na(m[,cl]), columns = cl)
-      )
+  dat = list2DF(list(Family = family, Missing = missing, PM = pm,
+                     LR = sprintf("%.8e", lr), Exclusions = counts, value = lr))
+  pairDT(dat, matrixView = FALSE, class = "stripe compact nowrap", plugins = "natural")
+}
+
+pairMatrix = function(m, threshold, aliases, exclusions = FALSE) {
+  req(nrow(m) > 0, ncol(m) > 0)
+  pm = rownames(m)
+  if(!is.null(aliases))
+    pm = unname(aliases[pm])
+
+  # Grey out empty margins and flag fully excluded rows and columns
+  na = is.na(m)
+  emptyRows = rowSums(na) == ncol(m)
+  emptyCols = colSums(na) == nrow(m)
+  rowsEx = colsEx = FALSE
+  if(exclusions) {
+    ok = m <= threshold
+    rowsEx = !emptyRows & rowSums(ok, na.rm = TRUE) == 0
+    colsEx = !emptyCols & colSums(ok, na.rm = TRUE) == 0
   }
+  label = function(x, empty, excluded) {
+    txt = htmltools::htmlEscape(x)
+    txt[excluded] = sprintf('<span class="excluded">%s</span>', txt[excluded])
+    txt[empty] = sprintf('<span class="empty">%s</span>', txt[empty])
+    txt
+  }
+  headers = c(" ", label(colnames(m), emptyCols, colsEx))
+  stub = label(pm, emptyRows, rowsEx)
 
-  tbl
+  # Classify before rounding and format one column at a time
+  breaks = c(1, max(1, threshold/10), threshold)
+  cell = function(x) {
+    if(exclusions) {
+      txt = as.character(x)
+      cls = c("high", "medium", "excluded")[1L + (x > 0) + (x > threshold)]
+    }
+    else {
+      txt = sprintf("%.4g", x)
+      small = which(x > 0 & x < 0.001)
+      txt[small] = sprintf("%.3e", x[small])
+      cls = c("low", "", "medium", "high")[1L + findInterval(x, breaks)]
+    }
+    mark = which(cls != "")
+    txt[mark] = sprintf('<span class="%s">%s</span>', cls[mark], txt[mark])
+    txt[is.na(x)] = NA_character_
+    txt
+  }
+  cells = lapply(seq_len(ncol(m)), \(j) cell(m[, j]))
+  dat = list2DF(c(list(PM = stub), setNames(cells, colnames(m))))
+  pairDT(dat, matrixView = TRUE, class = "compact nowrap cell-border pair-matrix",
+         colnames = headers, escape = FALSE)
 }
 
 formatJointTab = function(x, vics, miss, title = NULL, usealias = FALSE, aliasPM = NULL,
@@ -339,6 +317,9 @@ formatJointTab = function(x, vics, miss, title = NULL, usealias = FALSE, aliasPM
 
 # Used in the main app: Insert missing row/columns
 completeMatrix = function(m, rownames, colnames) {
+  if(identical(rownames(m), rownames) && identical(colnames(m), colnames))
+    return(m)
+
   rr = .mysetdiff(rownames, rownames(m))
   if(length(rr))
     m = rbind(m, matrix(NA, nrow = length(rr), ncol = ncol(m), dimnames = list(rr, NULL)))
@@ -348,11 +329,6 @@ completeMatrix = function(m, rownames, colnames) {
     m = cbind(m, matrix(NA, nrow = nrow(m), ncol = length(cc), dimnames = list(NULL, cc)))
 
   m[rownames, colnames, drop = FALSE]
-}
-
-# Utility: Check if all elements exceed a certain value (and not all NA)
-allAbove = function(x, val) {
-  !all(is.na(x)) && all(x > val, na.rm = TRUE)
 }
 
 # Utility: Add tooltips to column headers in gt table

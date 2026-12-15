@@ -6,6 +6,7 @@
 * Added legend to LR matrix.
 * Refined contents of the info summary box.
 * Minor UI improvements and improved error handling.
+* Add alternative table view for pairwise LRs
 
 
 # diviana 0.6.0

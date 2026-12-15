@@ -187,8 +187,8 @@ ui = bs4Dash::bs4DashPage(
                     collapsible = FALSE,
                     tabPanel(title = "AM", gt::gt_output("amcentric")),
                     tabPanel(title = "PM", gt::gt_output("pmcentric")),
-                    tabPanel(title = "LR", gt::gt_output("lrmatrix")),
-                    tabPanel(title = "EX", gt::gt_output("exmatrix")),
+                    tabPanel(title = "LR", uiOutput("lrPanel")),
+                    tabPanel(title = "EX", uiOutput("exPanel")),
                     tabPanel(title = "Joint", uiOutput("jointtabs")),
                     tabPanel(title = "Log", div(style = "max-height: 600px; overflow: auto",
                                                 verbatimTextOutput("solvelog")))
@@ -894,22 +894,49 @@ server = function(input, output, session) {
                      compact = input$compactTabs)
   }, height = 600)
 
-  output$lrmatrix = gt::render_gt({ .debug("render LR matrix")
-    dvi = currentDviData()
-    m = req(solutionTable$LR) |>
-      completeMatrix(names(dvi$pm), dvi$missing)
-    if(isTRUE(input$compactTabs)) {
-      pmRows = solutionTable$PM[match(rownames(m), solutionTable$PM$Sample), , drop = FALSE]
-      amRows = solutionTable$AM[match(colnames(m), solutionTable$AM$Missing), , drop = FALSE]
-      m = m[.compactRows(pmRows), .compactRows(amRows), drop = FALSE]
+  # Remove the entire widget on reset and initialise the cutoff once per analysis
+  output$lrPanel = renderUI({
+    if(is.null(solutionTable$LR)) return(NULL)
+    threshold = input$LRthresh
+    header = div(class = "aligned-row-wide pair-header",
+                 em("Pairwise LRs"),
+                 conditionalPanel("input.lrView == 'Matrix'", lrLegend(threshold)),
+                 conditionalPanel("input.lrView == 'Table'",
+                   div(class = "aligned-row", tags$label("LR >", `for` = "lrCutoff"),
+                       numericInput("lrCutoff", NULL, value = threshold, width = "80px"))),
+                 radioGroupButtons("lrView", choices = c("Matrix", "Table"), width = "auto"))
+    tagList(header, DT::DTOutput("lrmatrix"))
+  })
+
+  output$lrmatrix = DT::renderDT({ .debug("render pairwise LRs")
+    m = req(solutionTable$LR)
+    aliases = if(settings$useAliases) aliasPM()
+
+    # Filter the original matrix before looking up the corresponding exclusions
+    if(req(input$lrView) == "Table") {
+      req(is.finite(input$lrCutoff), cancelOutput = TRUE)
+      return(lrTable(m, solutionTable$EX, solutionTable$AM, input$lrCutoff, aliases))
     }
 
-    thresh = input$LRthresh
-    req(is.finite(thresh) & thresh >= 1, cancelOutput = TRUE)
-    formatLRmatrix(m, title = "Pairwise LRs", thresh, settings$useAliases, aliasPM = aliasPM())
-  }, height = 600)
+    dvi = currentDviData()
+    m = completeMatrix(m, names(dvi$pm), dvi$missing)
+    if(isTRUE(input$compactTabs)) {
+      pm = solutionTable$PM
+      am = solutionTable$AM
+      rows = .compactRows(pm)[match(rownames(m), pm$Sample)]
+      cols = .compactRows(am)[match(colnames(m), am$Missing)]
+      m = m[rows, cols, drop = FALSE]
+    }
+    pairMatrix(m, input$LRthresh, aliases)
+  }, server = FALSE)
 
-  output$exmatrix = gt::render_gt({ .debug("render exclusion matrix")
+  output$exPanel = renderUI({
+    if(is.null(solutionTable$EX)) return(NULL)
+    tagList(em("Exclusion matrix (number of inconsistent markers)", id = "exHeader"),
+            DT::DTOutput("exmatrix"))
+  })
+
+  output$exmatrix = DT::renderDT({ .debug("render exclusion matrix")
     dvi = currentDviData()
     m = req(solutionTable$EX) |>
       completeMatrix(names(dvi$pm), dvi$missing)
@@ -917,9 +944,9 @@ server = function(input, output, session) {
       hasResult = !is.na(m)
       m = m[rowSums(hasResult) > 0, colSums(hasResult) > 0, drop = FALSE]
     }
-    formatExclusionMatrix(m, title = "Exclusion matrix (number of inconsistent markers)",
-                          input$maxIncomp, settings$useAliases, aliasPM = aliasPM())
-  }, height = 600)
+    aliases = if(settings$useAliases) aliasPM()
+    pairMatrix(m, input$maxIncomp, aliases, exclusions = TRUE)
+  }, server = FALSE)
 
   output$jointtabs = renderUI({ .debug("render joint tables")
     dvi = currentDviData()

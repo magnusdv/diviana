@@ -144,13 +144,49 @@
 
 html.shiny-busy::after { animation-delay: 500ms; }
 
-
-:is(#lrmatrix, #exmatrix) div:has(> table.gt_table) {
-  container-type: inline-size;
+/* Pairwise results */
+#lrPanel:has(.pair-header), #exPanel:has(#exHeader) { min-height: 600px; }
+#exHeader, .pair-header em { padding-left: 5px; line-height: 1.375; }
+#exHeader { display: block; }
+#exHeader, .pair-header { min-height: 28px; }
+.pair-header { align-items: flex-start; justify-content: flex-end; gap: 4px 30px; flex-wrap: wrap; }
+.pair-header em { margin-right: auto; }
+.pair-header > :not(em) { position: relative; top: -1px; }
+#lrView, .lr-legend { display: flex; }
+.pair-header label[for="lrCutoff"] { margin: 0 5px 0 0; font-size: small; }
+#lrCutoff { appearance: textfield; text-align: center; height: 25px; padding: 2px 3px; font-size: small; }
+#lrCutoff::-webkit-inner-spin-button, #lrCutoff::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.pair-header .shiny-input-container:has(#lrCutoff) { max-width: 54px; }
+#lrView .btn { height: 25px; padding: 2px 9px; font-size: small; }
+#lrView .btn:has(input:checked) { background: #dbe8f5; color: #174875; font-weight: 600; }
+.lr-legend span {
+  line-height: 19px; padding: 2px 5px; margin-left: 4px;
+  border: 1px solid #ccc; border-radius: 4px; font-size: small;
 }
-:is(#lrmatrix, #exmatrix) .gt_heading .aligned-row-wide {
-  position: sticky;
-  left: 6px;
-  max-width: calc(100cqw - 8px);
-}
 
+table.dataTable.pair-medium { font-size: 90%; }
+table.dataTable.pair-small { font-size: 85%; }
+:is(#lrmatrix, #exmatrix) table.dataTable tbody td { padding: 1px 5px; }
+table.dataTable.pair-matrix :is(th, td) { text-align: center; }
+.pair-matrix thead th:not(:first-child) { background: #E6E6FA; }
+.pair-matrix tbody td:first-child { background: #FFE5B4; font-weight: bold; }
+.pair-matrix .excluded { color: red; }
+.pair-matrix .empty { color: #999; }
+.pair-matrix td:has(.high) { background: lightgreen; }
+.pair-matrix td:has(.medium) { background: #E8FBD7; }
+.pair-matrix td:has(.low) { background: #FBE3E3; }
+
+/* Keep DT's sizing header and visible header equally padded */
+#lrmatrix th.sorting { padding-inline: 5px 24px; }
+#lrmatrix th.sorting.dt-right { padding-left: 24px; }
+#lrmatrix .dt-right { text-align: center; }
+
+/* Draw the arrow in the reserved space without widening the column */
+#lrmatrix .dataTables_scrollHead th.sorting::before { display: none; }
+#lrmatrix .dataTables_scrollHead th.sorting::after {
+  content: "\25B2\A\25BC" / ""; white-space: pre; line-height: 0.85;
+  position: static; display: inline-block; vertical-align: middle;
+  width: 0; text-align: left; transform: translateX(5px);
+}
+#lrmatrix th.sorting_asc::after { content: "\25B2" / ""; opacity: 0.65; }
+#lrmatrix th.sorting_desc::after { content: "\25BC" / ""; opacity: 0.65; }
