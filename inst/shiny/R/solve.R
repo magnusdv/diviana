@@ -80,7 +80,7 @@ setupSolve = function(input, output, session, dvi, settings, checkDatabase,
       s$proc = callr::r_bg(function(...) {
         options(warn = 1, width = 1000)
         dvir::dviSolve(...)
-      }, args = c(list(dat), args), stdout = logfile, stderr = "2>&1", supervise = TRUE,
+      }, args = c(list(dat), args), stdout = logfile, stderr = "2>&1", supervise = FALSE,
       user_profile = FALSE)
     }, error = function(e) {
       logMessage(readLog())
