@@ -188,5 +188,5 @@ table.dataTable.pair-matrix :is(th, td) { text-align: center; }
   position: static; display: inline-block; vertical-align: middle;
   width: 0; text-align: left; transform: translateX(5px);
 }
-#lrmatrix th.sorting_asc::after { content: "\25B2" / ""; opacity: 0.65; }
-#lrmatrix th.sorting_desc::after { content: "\25BC" / ""; opacity: 0.65; }
+#lrmatrix .dataTables_scrollHead th.sorting_asc::after { content: "\25B2" / ""; opacity: 0.65; }
+#lrmatrix .dataTables_scrollHead th.sorting_desc::after { content: "\25BC" / ""; opacity: 0.65; }
