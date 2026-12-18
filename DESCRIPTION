@@ -24,7 +24,7 @@ Imports:
     bs4Dash,
     callr (>= 3.8.0),
     DT,
-    dvir (>= 3.5.1),
+    dvir (>= 3.6.0),
     forrel (>= 1.10.0),
     ggplot2 (>= 3.4.0),
     gt (>= 0.11.1),

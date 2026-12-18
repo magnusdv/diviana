@@ -1,12 +1,22 @@
 # diviana 0.6.1
 
+## Analysis
+
 * Asynchronous SOLVE, showing live progress info, and a new ABORT button.
+* Revised result tables, with updated colours and more informative conclusions and comments.
+* Improved reporting of group matches, including symmetric and partially resolved identifications.
+* The pairwise LR matrix now has an alternative table view, which is more convenient for large datasets.
+
+## Data and pedigrees
+
 * New buttons for exporting pedigrees and the marker database.
 * More flexible relabelling and sorting of families.
-* Added legend to LR matrix.
+
+## Other
+
+* Changed the title of the package (for CRAN) to "Interactive DNA-Based Disaster Victim Identification".
 * Refined contents of the info summary box.
-* Minor UI improvements and improved error handling.
-* Add alternative table view for pairwise LRs
+* Various UI improvements and bug fixes.
 
 
 # diviana 0.6.0
