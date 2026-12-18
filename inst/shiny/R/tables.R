@@ -48,10 +48,13 @@ formatResultTable = function(x, title = NULL, usealias = FALSE, aliasPM = NULL,
   }
 
   if(usealias && !is.null(aliasPM) && !all(is.na(x$Sample))) {
+    # Preserve abbreviated lists of tied candidates
+    aliasPM = c(aliasPM, "..." = "...")
+
     spl = strsplit(x$Sample, "/", fixed = TRUE)
     len1 = lengths(spl) == 1
-    x$Sample[len1] = aliasPM[x$Sample[len1]] # this handles NAs!
-    x$Sample[!len1] = vapply(spl[!len1], \(s) paste(aliasPM[s], collapse = "/"), character(1))
+    x$Sample[len1] = aliasPM[x$Sample[len1]] # this handles NAs
+    x$Sample[!len1] = vapply(spl[!len1], \(s) paste(aliasPM[s], collapse = "/"), "")
   }
 
   if(isTRUE(compact))

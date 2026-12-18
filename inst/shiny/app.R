@@ -1000,9 +1000,7 @@ server = function(input, output, session) {
     pednrs = pages()[[curSols()]]
 
     labfun = getLabfun(dvi, settings$hideUnimportantLabs, settings$useAliases, aliasAM())
-    activeAM = solutionTable$AM[match(dvi$missing, solutionTable$AM$Missing), , drop = FALSE]
-    activeAM$Conclusion[is.na(activeAM$Conclusion)] = ""
-    plotSolutionDIVIANA(dvi, activeAM, pednrs = pednrs, labs = labfun)
+    plotSolutionDIVIANA(dvi, solutionTable$AM, pednrs = pednrs, labs = labfun)
   }, res = 96, width = "auto", height = 600, execOnResize = TRUE)
 
   # Download solution tables ------------------------------------------------
@@ -1013,10 +1011,14 @@ server = function(input, output, session) {
       req(solutionTable$AM, solutionTable$PM)
       dvi = req(currentDviData())
       tables = reactiveValuesToList(solutionTable)
-      if(!is.null(tables$LR)) {
-        tables$LR = tables$LR |> completeMatrix(names(dvi$pm), dvi$missing)
-        tables$EX = tables$EX |> completeMatrix(names(dvi$pm), dvi$missing)
-      }
+
+      # LR & EX matrices (may be absent if analysis ended early)
+      tables[c("LR", "EX")] = lapply(tables[c("LR", "EX")], function(m) {
+        if(!length(m))
+          return(matrix("Not computed", dimnames = list(" ", "Result")))
+        completeMatrix(m, names(dvi$pm), dvi$missing)
+      })
+
       downloadTables(tables, file, log = logMessage())
     },
     contentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
